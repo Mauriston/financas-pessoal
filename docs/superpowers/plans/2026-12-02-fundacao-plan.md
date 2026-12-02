@@ -322,7 +322,7 @@ it('shows a clear error message on invalid credentials', async () => {
 
 - [ ] **Step 7: Ligar as rotas em `App.tsx`**
 
-`/login` → `LoginPage`; `/dashboard` → `ProtectedRoute` envolvendo `DashboardPage` (criado na Task 5); rota raiz redireciona para `/dashboard`.
+`/login` → `LoginPage`; `/dashboard` → `ProtectedRoute` envolvendo um placeholder inline (`<div>Dashboard</div>`) — a Task 5 substitui esse placeholder pelo `DashboardPage` real; rota raiz redireciona para `/dashboard`.
 
 - [ ] **Step 8: Commit**
 
@@ -423,7 +423,7 @@ Expected: a página carrega e contém o formulário de login, não uma tela de e
 - Create: `tests/fixtures/mcp-accounts.json`, `tests/fixtures/mcp-transactions.json` (capturadas de uma chamada real às ferramentas do Banco MCP antes de escrever os testes)
 
 **Interfaces:**
-- Produces: `transformAccounts(raw: unknown[], userId: string): AccountRow[]`, `transformTransactions(raw: unknown[], userId: string, accountIdByMcpId: Record<string, string>): TransactionRow[]`, `upsertAccounts(client: SupabaseClient, rows: AccountRow[]): Promise<number>`, `upsertTransactions(client: SupabaseClient, rows: TransactionRow[]): Promise<number>`. Consumidas pela Task 8 (`scripts/sync/run.ts`).
+- Produces: `transformAccounts(raw: unknown[], userId: string): AccountRow[]`, `transformTransactions(raw: unknown[], userId: string, accountIdByMcpId: Record<string, string>): TransactionRow[]`, `upsertAccounts(client: SupabaseClient, rows: AccountRow[]): Promise<{ id: string; mcp_account_id: string }[]>` (retorna as linhas upsertadas, não só a contagem — a Task 8 usa `id`/`mcp_account_id` de cada uma para montar `accountIdByMcpId` antes de transformar as transações), `upsertTransactions(client: SupabaseClient, rows: TransactionRow[]): Promise<number>`. Consumidas pela Task 8 (`scripts/sync/run.ts`).
 
 - [ ] **Step 1: Capturar payloads reais do MCP como fixtures**
 
@@ -479,7 +479,7 @@ Expected: FAIL.
 
 - [ ] **Step 8: Implementar `upsertAccounts`/`upsertTransactions` em `scripts/sync/upsert.ts`**
 
-Usam `client.from('accounts').upsert(rows, { onConflict: 'user_id,mcp_account_id' })` e o equivalente para `transactions` com `onConflict: 'user_id,mcp_transaction_id'` (os `unique` constraints da Task 2); retornam a contagem de linhas afetadas.
+Usam `client.from('accounts').upsert(rows, { onConflict: 'user_id,mcp_account_id' }).select('id, mcp_account_id')` e o equivalente para `transactions` com `onConflict: 'user_id,mcp_transaction_id'` (os `unique` constraints da Task 2); `upsertAccounts` retorna o array `{ id, mcp_account_id }[]` resultante do `.select()`, `upsertTransactions` retorna a contagem de linhas afetadas.
 
 - [ ] **Step 9: Rodar e confirmar que passa**
 
@@ -526,7 +526,7 @@ Expected: FAIL.
 
 - [ ] **Step 3: Implementar `runSync(client, input, userId)` e o CLI em `scripts/sync/run.ts`**
 
-`runSync` grava uma linha `sync_log` com `status: 'running'`, roda `upsertAccounts` e depois `upsertTransactions` dentro de um `try/catch` por etapa (uma etapa falhar não impede a outra de já ter sido tentada), atualiza a linha ao final com `status` (`success`, `partial_failure` ou `failure`), contagens e `error_detail` quando houver. O CLI lê o caminho do JSON de entrada (`process.argv[2]`), monta um client Supabase com `SUPABASE_SERVICE_ROLE_KEY` do ambiente, chama `runSync` e imprime o resultado.
+`runSync` grava uma linha `sync_log` com `status: 'running'`, chama `transformAccounts` + `upsertAccounts` (Task 7) e usa o array retornado por `upsertAccounts` para montar `accountIdByMcpId: Record<string, string>` (`mcp_account_id → id`) antes de chamar `transformTransactions` + `upsertTransactions` — cada etapa dentro do seu próprio `try/catch` (uma etapa falhar não impede a outra de já ter sido tentada), atualiza a linha ao final com `status` (`success`, `partial_failure` ou `failure`), contagens e `error_detail` quando houver. O CLI lê o caminho do JSON de entrada (`process.argv[2]`), monta um client Supabase com `SUPABASE_SERVICE_ROLE_KEY` do ambiente, chama `runSync` e imprime o resultado.
 
 - [ ] **Step 4: Rodar e confirmar que passa**
 
