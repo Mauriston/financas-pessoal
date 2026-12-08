@@ -1,10 +1,23 @@
+import { Navigate, Route, BrowserRouter, Routes } from 'react-router-dom'
+import { LoginPage } from './auth/LoginPage'
+import { ProtectedRoute } from './auth/ProtectedRoute'
+
 function App() {
   return (
-    <div className="flex min-h-screen items-center justify-center bg-white">
-      <h1 className="bg-red-500 px-4 py-2 text-xl font-semibold text-white">
-        Finanças Pessoal
-      </h1>
-    </div>
+    <BrowserRouter>
+      <Routes>
+        <Route path="/login" element={<LoginPage />} />
+        <Route
+          path="/dashboard"
+          element={
+            <ProtectedRoute>
+              <div>Dashboard</div>
+            </ProtectedRoute>
+          }
+        />
+        <Route path="/" element={<Navigate to="/dashboard" replace />} />
+      </Routes>
+    </BrowserRouter>
   )
 }
 
