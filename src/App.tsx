@@ -1,6 +1,7 @@
 import { Navigate, Route, BrowserRouter, Routes } from 'react-router-dom'
 import { LoginPage } from './auth/LoginPage'
 import { ProtectedRoute } from './auth/ProtectedRoute'
+import { DashboardPage } from './dashboard/DashboardPage'
 
 function App() {
   return (
@@ -11,7 +12,7 @@ function App() {
           path="/dashboard"
           element={
             <ProtectedRoute>
-              <div>Dashboard</div>
+              <DashboardPage />
             </ProtectedRoute>
           }
         />
