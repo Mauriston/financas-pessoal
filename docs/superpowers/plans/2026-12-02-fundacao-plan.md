@@ -15,7 +15,7 @@
 - Repositório GitHub privado `financas-pessoal`.
 - Stack obrigatória: React + TypeScript + Vite + Tailwind CSS.
 - Banco: Supabase (Postgres), projeto dedicado e isolado, RLS restrita ao `user_id` do dono em toda tabela.
-- Hospedagem: Vercel, deploy automático via GitHub.
+- Hospedagem: GitHub Pages, deploy automático via GitHub Actions (ver Task 6 — decisão tomada após a Task 5, revertendo a escolha original de Vercel; Vercel só entra no Plano 4, para a function do holerite).
 - Mobile-first (layout e testes manuais consideram viewport de celular).
 - Nenhuma credencial bancária no app; extração de dados bancários só via Banco MCP.
 - Chave de serviço do Supabase nunca no repositório nem no bundle do frontend; vive só como segredo do ambiente de automação.
@@ -387,31 +387,53 @@ git commit -m "feat: dashboard minimo listando contas e saldos"
 
 ---
 
-### Task 6: Deploy no Vercel
+### Task 6: Deploy no GitHub Pages
 
-**Files:** nenhum arquivo novo (configuração de plataforma).
+**Files:**
+- Modify: `src/App.tsx` (trocar `BrowserRouter` por `HashRouter` — GitHub Pages não reescreve URLs no servidor, então rotas como `/dashboard` dariam 404 ao recarregar com `BrowserRouter`)
+- Modify: `vite.config.ts` (adicionar `base: '/financas-pessoal/'`, path do projeto no GitHub Pages)
+- Create: `.github/workflows/deploy.yml`
 
 **Interfaces:**
-- Consumes: repositório `financas-pessoal` (Task 1), variáveis `VITE_SUPABASE_URL`/`VITE_SUPABASE_ANON_KEY` (Task 3).
-- Produces: URL pública do app em produção, usada para verificação manual nas próximas tasks.
+- Consumes: repositório `financas-pessoal` (Task 1), variáveis `VITE_SUPABASE_URL`/`VITE_SUPABASE_ANON_KEY` (Task 3) — aqui como **GitHub Actions secrets**, não env vars locais.
+- Produces: URL pública do app em produção (`https://mauriston.github.io/financas-pessoal/`), usada para verificação manual nas próximas tasks.
 
-- [ ] **Step 1: Conectar o repositório no Vercel**
+- [ ] **Step 1: Trocar `BrowserRouter` por `HashRouter` em `src/App.tsx`**
 
-Run: `vercel link` (ou configurar pelo painel), confirmando framework preset "Vite".
+Só troca o import e o componente wrapper (`BrowserRouter` → `HashRouter`); `Routes`/`Route`/`Navigate` não mudam. Rodar a suíte de testes existente (Tasks 4/5) para confirmar que nada quebrou — os testes usam `MemoryRouter`, não são afetados pela troca, mas rode mesmo assim.
 
-- [ ] **Step 2: Configurar as env vars de produção**
+- [ ] **Step 2: Adicionar `base` em `vite.config.ts`**
 
-Run: `vercel env add VITE_SUPABASE_URL production` e `vercel env add VITE_SUPABASE_ANON_KEY production`, com os valores da Task 2/3. **Nunca** adicionar a chave de serviço aqui.
+`base: '/financas-pessoal/'` na config do Vite (nome do repositório — GitHub Pages de projeto serve a partir desse subpath).
 
-- [ ] **Step 3: Deploy de produção**
+- [ ] **Step 3: Criar os secrets do repositório**
 
-Run: `vercel --prod`
-Expected: build sem erro, URL de produção retornada.
+Run: `gh secret set VITE_SUPABASE_URL --body "https://pjypkoduzjjuiojuiuqo.supabase.co"` e `gh secret set VITE_SUPABASE_ANON_KEY --body "<valor fornecido pelo dono>"`. **Nunca** usar a chave de serviço aqui — só a publishable/anon.
 
-- [ ] **Step 4: Verificar a página de login em produção**
+- [ ] **Step 4: Criar `.github/workflows/deploy.yml`**
 
-Run: `curl -s <URL>/login | grep -i "entrar"` (ou abrir no navegador)
+Workflow com trigger `on: push: branches: [main]` e `workflow_dispatch:` (permite disparo manual para testar antes do merge); job de build (`actions/setup-node`, `npm ci`, `npm run build` com `env: VITE_SUPABASE_URL: ${{ secrets.VITE_SUPABASE_URL }}` e `VITE_SUPABASE_ANON_KEY: ${{ secrets.VITE_SUPABASE_ANON_KEY }}`), depois `actions/upload-pages-artifact@v3` apontando para `dist/` e `actions/deploy-pages@v4` num job separado com `permissions: pages: write, id-token: write` e `environment: github-pages`.
+
+- [ ] **Step 5: Habilitar GitHub Pages via Actions**
+
+Run: `gh api -X POST repos/mauriston/financas-pessoal/pages -f "build_type=workflow"` (se já existir, usar `-X PUT` no mesmo endpoint). Precisa rodar só uma vez por repositório.
+
+- [ ] **Step 6: Disparar o workflow manualmente para testar (antes do merge)**
+
+Run: `gh workflow run deploy.yml --ref feature/fundacao` e acompanhar com `gh run watch`.
+Expected: workflow verde, artifact publicado.
+
+- [ ] **Step 7: Verificar a página de login em produção**
+
+Run: `curl -s https://mauriston.github.io/financas-pessoal/#/login | grep -i "entrar"` (ou abrir no navegador — com `HashRouter`, a URL de login é `.../#/login`)
 Expected: a página carrega e contém o formulário de login, não uma tela de erro.
+
+- [ ] **Step 8: Commit**
+
+```bash
+git add src/App.tsx vite.config.ts .github/workflows/deploy.yml
+git commit -m "feat: deploy automatico no GitHub Pages via Actions"
+```
 
 ---
 

@@ -114,7 +114,7 @@ Mesmo funcionando tecnicamente, seria um fracasso se:
 
 - **Auth**: Supabase Auth, e-mail/senha, usuário único (o dono). RLS
   restringe todas as tabelas ao `user_id` dele.
-- **Hospedagem**: Vercel, deploy automático via GitHub.
+- **Hospedagem**: GitHub Pages (deploy automático via GitHub Actions) a partir do Plano 1 — hospedagem só estática, suficiente enquanto o app não precisa de backend próprio. O Plano 4 (holerite) precisa de uma function serverless com segredo (chave da API da Claude), que o GitHub Pages não hospeda; nesse ponto o projeto migra para Vercel só para essa function (ou mantém o app estático no Pages e usa uma function Vercel à parte — decisão de implementação do Plano 4).
 - **Sync**: scheduled task (cron diário, horário a definir) que roda
   nesta automação, chama as ferramentas do Banco MCP e grava no
   Supabase. Histórico de syncs é preservado (não sobrescreve, faz
